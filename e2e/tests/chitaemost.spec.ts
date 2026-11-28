@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
-import { первыйТовар } from "./pomoshniki"
+import { войтиПокупателем, выданныйЗаказ, первыйТовар, складДоступен } from "./pomoshniki"
 
 /**
  * Текст на страницах читается: контраст с фоном не ниже 4,5 (для крупного
@@ -85,6 +85,31 @@ test.describe("читаемость текста", () => {
       // плашка про cookie тоже в счёт, поэтому согласие заранее не ставим
       expect(await бледныйТекст(page), адрес).toEqual([])
     }
+  })
+
+  test("в кабинете вошедшего покупателя нет бледного текста", async ({ page }) => {
+    test.skip(!складДоступен(), "нужны E2E_PK, E2E_KLYUCH и E2E_SKLAD")
+    test.setTimeout(120_000)
+    // Проверочный заказ проходит через тестовый режим склада: в службу
+    // доставки не уходит, денег нет. Так видны и список, и сам заказ,
+    // и форма возврата.
+    const кто = await войтиПокупателем(page)
+    const заказ = await выданныйЗаказ(кто.почта)
+    const адреса = [
+      "/ru/account",
+      "/ru/account/profile",
+      "/ru/account/orders",
+      `/ru/account/orders/details/${заказ.id}`,
+    ]
+    for (const адрес of адреса) {
+      await page.goto(адрес)
+      await page.waitForLoadState("networkidle").catch(() => {})
+      expect(await бледныйТекст(page), адрес).toEqual([])
+    }
+    // раскрытая форма возврата: подсказки и подписи пар
+    await page.locator('[data-testid="vozvrat-otkryt"]').click()
+    await expect(page.locator('[data-testid="vozvrat-forma"]')).toBeVisible()
+    expect(await бледныйТекст(page), "форма возврата").toEqual([])
   })
 
   test("проверка сама ловит бледный текст", async ({ page }) => {
