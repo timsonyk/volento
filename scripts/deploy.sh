@@ -105,7 +105,10 @@ done
 echo "  служба: $(systemctl is-active volento-storefront), поднялась за ${t} с"'
 
 шаг "4/4  Проверяю страницы"
-на_сервере 'for p in /ru /ru/store /ru/products/bryuki-klassicheskie-sero-siniy; do
+# Заодно прогреваем их: первая открытая страница после перезапуска
+# собирается несколько секунд, пусть это ждёт выкладка, а не покупатель.
+# Поиск раньше не прогревался, и первый запрос после выкладки шёл 5 с.
+на_сервере 'for p in /ru /ru/store /ru/products/bryuki-klassicheskie-sero-siniy "/ru/search?q=%D0%B1%D1%80%D1%8E%D0%BA%D0%B8" /ru/cart /ru/dostavka; do
   printf "  %-38s %s\n" "$p" "$(curl -s -o /dev/null -m 15 -w "%{http_code}" -L "http://127.0.0.1:8000$p")"
 done'
 
