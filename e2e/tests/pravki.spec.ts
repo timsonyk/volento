@@ -37,6 +37,31 @@ test.describe("правки 23 октября", () => {
     await expect(панель).not.toBeInViewport()
   })
 
+  test("поиск закрывается по Escape, фокус возвращается на лупу", async ({ page, isMobile }) => {
+    await page.goto("/ru")
+    const лупа = page.locator(isMobile ? '[data-testid="nav-search-link-mobile"]' : '[data-testid="nav-search-link"]')
+    await лупа.click()
+    const шторка = page.getByRole("dialog", { name: "Поиск по каталогу" })
+    await expect(шторка).toBeVisible()
+    await expect(page.locator('[data-testid="poisk-pole"]')).toBeFocused()
+    await page.keyboard.press("Escape")
+    await expect(шторка).toHaveCount(0)
+    // раньше фокус падал в начало страницы, и клавиатурой приходилось
+    // идти от самого верха
+    await expect(лупа).toBeFocused()
+  })
+
+  test("шторка на телефоне закрывается по Escape, фокус на кнопке меню", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "только телефон")
+    await page.goto("/ru")
+    const кнопка = page.locator('[data-testid="nav-menu-button"]')
+    await кнопка.click()
+    await expect(page.locator('[data-testid="nav-menu-popup"]')).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(page.locator('[data-testid="nav-menu-popup"]')).toBeHidden()
+    await expect(кнопка).toBeFocused()
+  })
+
   test("шторка на телефоне без фотографии и без пустых разделов", async ({ page, isMobile }) => {
     test.skip(!isMobile, "только телефон")
     await page.goto("/ru")

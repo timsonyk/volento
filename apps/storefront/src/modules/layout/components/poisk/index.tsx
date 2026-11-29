@@ -38,6 +38,7 @@ export default function Поиск({
   const [находки, setНаходки] = useState<Находки | null>(null)
   const [ищем, начатьПоиск] = useTransition()
   const поле = useRef<HTMLInputElement>(null)
+  const кнопка = useRef<HTMLButtonElement>(null)
   const router = useRouter()
 
   // Ввод забираем сразу: человек нажал лупу, чтобы печатать, а не чтобы
@@ -79,6 +80,9 @@ export default function Поиск({
     setОткрыт(false)
     setЗапрос("")
     setНаходки(null)
+    // Фокус обратно на лупу: иначе после Escape он падал в начало
+    // страницы, и тот, кто ходит клавиатурой, терял место.
+    кнопка.current?.focus()
   }
 
   const отправить = (e: React.FormEvent) => {
@@ -96,8 +100,10 @@ export default function Поиск({
   return (
     <>
       <button
+        ref={кнопка}
         type="button"
         aria-label="Поиск по каталогу"
+        aria-expanded={открыт}
         onClick={() => setОткрыт(true)}
         className={`transition-opacity hover:opacity-60 ${className}`}
         data-testid={testid}
@@ -106,7 +112,13 @@ export default function Поиск({
       </button>
 
       {открыт && (
-        <div className="fixed inset-0 z-[70]" data-testid="poisk-shtorka">
+        <div
+          className="fixed inset-0 z-[70]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Поиск по каталогу"
+          data-testid="poisk-shtorka"
+        >
           {/* затемнение: нажатие мимо шторки закрывает её */}
           <div
             className="absolute inset-0 bg-ink/30"
