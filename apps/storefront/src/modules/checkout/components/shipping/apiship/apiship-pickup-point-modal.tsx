@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { текстСбоя } from "@lib/util/tekst-sboya"
+import { useЛовушкаФокуса } from "@lib/hooks/use-lovushka-fokusa"
 import { IconButton } from "@modules/common/components/ui"
 import { XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
@@ -148,6 +149,10 @@ export const ApishipPickupPointModal: React.FC<ApishipPickupPointModalProps> = (
     }
   }, [cart.id, shippingOptionId, onPriceRef])
 
+  // Tab ходит по кругу внутри окна, а не по оформлению под ним
+  const окно = useRef<HTMLDivElement>(null)
+  useЛовушкаФокуса(окно, open)
+
   // Esc закрывает сначала карточку пункта, потом само окно, как крестик.
   useEffect(() => {
     if (!open) return
@@ -167,7 +172,7 @@ export const ApishipPickupPointModal: React.FC<ApishipPickupPointModalProps> = (
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Выбор пункта выдачи">
+    <div ref={окно} className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Выбор пункта выдачи">
       <div
         className="absolute inset-0 bg-black/50"
       />

@@ -1,7 +1,8 @@
 "use client"
 
 import { текстСбоя } from "@lib/util/tekst-sboya"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useЛовушкаФокуса } from "@lib/hooks/use-lovushka-fokusa"
 import { Button, clx, Heading, IconButton, Text } from "@modules/common/components/ui"
 import MedusaRadio from "@modules/common/components/radio"
 import { Loader, XMark } from "@medusajs/icons"
@@ -165,10 +166,22 @@ export const ApishipCourierModal: React.FC<ApishipCourierModalProps> = ({
     }
   }, [cart.id, shippingOptionId, selectedTariff, onPriceRef, onChosenChange, onClose, onErrorRef])
 
+  // Tab по кругу внутри окна; Esc закрывает, как крестик
+  const окно = useRef<HTMLDivElement>(null)
+  useЛовушкаФокуса(окно, open)
+  useEffect(() => {
+    if (!open) return
+    const поКлавише = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose(initialChosen ? false : true)
+    }
+    window.addEventListener("keydown", поКлавише)
+    return () => window.removeEventListener("keydown", поКлавише)
+  }, [open, initialChosen, onClose])
+
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div ref={окно} className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Доставка курьером">
       <div
         className="absolute inset-0 bg-black/50"
       />
