@@ -62,6 +62,47 @@ test.describe("правки 23 октября", () => {
     await expect(кнопка).toBeFocused()
   })
 
+  test("Tab не уходит из открытых окон на страницу под ними", async ({ page, isMobile }) => {
+    test.setTimeout(90_000)
+    // за 30 нажатий Tab вперёд и 10 назад фокус ни разу не вышел из окна
+    const поКругу = async (окно: string) => {
+      const вышел: string[] = []
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press(i < 30 ? "Tab" : "Shift+Tab")
+        const где = await page.evaluate((с) => {
+          const э = document.activeElement as HTMLElement
+          return document.querySelector(с)?.contains(э) ? "" : `${э.tagName} ${(э.innerText || э.getAttribute("aria-label") || "").trim().slice(0, 30)}`
+        }, окно)
+        if (где) вышел.push(где)
+      }
+      expect([...new Set(вышел)], окно).toEqual([])
+    }
+
+    await page.goto("/ru")
+    await page.locator(isMobile ? '[data-testid="nav-search-link-mobile"]' : '[data-testid="nav-search-link"]').click()
+    await page.locator('[data-testid="poisk-pole"]').fill("брюки")
+    await expect(page.locator('[data-testid="poisk-shtorka"] a[href*="/products/"]').first()).toBeVisible()
+    await поКругу('[data-testid="poisk-shtorka"]')
+    await page.keyboard.press("Escape")
+
+    if (isMobile) {
+      await page.locator('[data-testid="nav-menu-button"]').click()
+      await expect(page.locator('[data-testid="nav-menu-popup"]')).toBeVisible()
+      await поКругу('[data-testid="nav-menu-popup"]')
+      await page.keyboard.press("Escape")
+    }
+
+    // просмотр фото: фокус внутри, после закрытия снова на нажатом снимке
+    await page.goto(ТОВАР_С_ТАБЛИЦЕЙ)
+    const снимок = page.locator('[data-testid="product-gallery"] button').first()
+    await снимок.click()
+    await expect(page.locator('[data-testid="prosmotr"]')).toBeVisible()
+    await поКругу('[data-testid="prosmotr"]')
+    await page.keyboard.press("Escape")
+    await expect(page.locator('[data-testid="prosmotr"]')).toHaveCount(0)
+    await expect(снимок).toBeFocused()
+  })
+
   test("шторка на телефоне без фотографии и без пустых разделов", async ({ page, isMobile }) => {
     test.skip(!isMobile, "только телефон")
     await page.goto("/ru")

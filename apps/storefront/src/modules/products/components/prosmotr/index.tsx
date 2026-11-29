@@ -2,6 +2,8 @@
 
 import Image from "next/image"
 import { useEffect, useRef } from "react"
+
+import { useЛовушкаФокуса } from "@lib/hooks/use-lovushka-fokusa"
 import { createPortal } from "react-dom"
 
 /**
@@ -29,6 +31,9 @@ export default function Просмотр({
   закрыть: () => void
 }) {
   const лента = useRef<HTMLDivElement>(null)
+  const окно = useRef<HTMLDivElement>(null)
+  // фокус внутрь окна, по кругу, и обратно на снимок после закрытия
+  useЛовушкаФокуса(окно)
 
   const к = (шаг: number) => {
     const л = лента.current
@@ -60,6 +65,7 @@ export default function Просмотр({
 
   return createPortal(
     <div
+      ref={окно}
       role="dialog"
       aria-modal="true"
       aria-label={подпись}

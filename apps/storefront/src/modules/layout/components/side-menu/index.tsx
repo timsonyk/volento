@@ -6,6 +6,7 @@ import { HttpTypes } from "@medusajs/types"
 import Image from "next/image"
 import { Fragment, useState } from "react"
 
+import { ЛовушкаФокуса } from "@lib/hooks/use-lovushka-fokusa"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import { Locale } from "@lib/data/locales"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -110,88 +111,79 @@ const SideMenu = ({
                     data-testid="nav-menu-popup"
                     className="fixed inset-0 z-[51] flex flex-col overflow-y-auto bg-paper"
                   >
-                    <div className="flex h-[3.2rem] shrink-0 items-center px-4">
-                      <button
-                        aria-label="Закрыть меню"
-                        data-testid="close-menu-button"
-                        onClick={закрыть}
-                        className="text-ink"
-                      >
-                        <XMark />
-                      </button>
-                      <LocalizedClientLink
-                        href="/"
-                        onClick={закрыть}
-                        className="absolute left-1/2 -translate-x-1/2"
-                        aria-label="Volento — на главную"
-                      >
-                        <Image
-                          src="/volento-logo.png"
-                          alt="Volento"
-                          width={2691}
-                          height={632}
-                          // ширина на экране: без неё логотип 2691 px грузился целиком (37 КБ)
-                          sizes="136px"
-                          className="h-[30px] w-auto"
-                        />
-                      </LocalizedClientLink>
-                    </div>
-
-                    <div className="flex flex-1 flex-col px-4 pb-8">
-                      <>
-                        <LocalizedClientLink
-                          href="/store"
+                    {/* Tab ходит по кругу внутри шторки, а не по странице под ней */}
+                    <ЛовушкаФокуса>
+                      <div className="flex h-[3.2rem] shrink-0 items-center px-4">
+                        <button
+                          aria-label="Закрыть меню"
+                          data-testid="close-menu-button"
                           onClick={закрыть}
-                          className={строка}
+                          className="text-ink"
                         >
-                          Каталог целиком
-                          <ArrowRightMini />
+                          <XMark />
+                        </button>
+                        <LocalizedClientLink
+                          href="/"
+                          onClick={закрыть}
+                          className="absolute left-1/2 -translate-x-1/2"
+                          aria-label="Volento — на главную"
+                        >
+                          <Image
+                            src="/volento-logo.png"
+                            alt="Volento"
+                            width={2691}
+                            height={632}
+                            // ширина на экране: без неё логотип 2691 px грузился целиком (37 КБ)
+                            sizes="136px"
+                            className="h-[30px] w-auto"
+                          />
                         </LocalizedClientLink>
-                        {(группы ?? []).map((г) => (
-                          <div key={г.имя} className="mt-11 first:mt-7">
-                            {/* Подпись, а не кнопка: пол — это заголовок
+                      </div>
+
+                      <div className="flex flex-1 flex-col px-4 pb-8">
+                        <>
+                          <LocalizedClientLink
+                            href="/store"
+                            onClick={закрыть}
+                            className={строка}
+                          >
+                            Каталог целиком
+                            <ArrowRightMini />
+                          </LocalizedClientLink>
+                          {(группы ?? []).map((г) => (
+                            <div key={г.имя} className="mt-11 first:mt-7">
+                              {/* Подпись, а не кнопка: пол — это заголовок
                                 группы, а не раздел каталога. Нажимать
                                 не на что, оба списка открыты сразу.
 
                                 Тёмная и с большим просветом между букв:
                                 серой мелочью она не отвечала на вопрос,
                                 почему «Брюки» в списке дважды. */}
-                            <p className="pb-4 text-[13px] uppercase tracking-[0.2em] text-ink">
-                              {г.имя}
-                            </p>
-                            {г.разделы.map((р) => (
-                              <LocalizedClientLink
-                                key={р.адрес}
-                                href={р.адрес}
-                                onClick={закрыть}
-                                className={строка}
-                              >
-                                {р.имя}
-                                <ArrowRightMini />
-                              </LocalizedClientLink>
-                            ))}
-                          </div>
-                        ))}
+                              <p className="pb-4 text-[13px] uppercase tracking-[0.2em] text-ink">
+                                {г.имя}
+                              </p>
+                              {г.разделы.map((р) => (
+                                <LocalizedClientLink
+                                  key={р.адрес}
+                                  href={р.адрес}
+                                  onClick={закрыть}
+                                  className={строка}
+                                >
+                                  {р.имя}
+                                  <ArrowRightMini />
+                                </LocalizedClientLink>
+                              ))}
+                            </div>
+                          ))}
 
-                        {/* Фотографии под разделами больше нет: «при выборе
+                          {/* Фотографии под разделами больше нет: «при выборе
                             категории она не нужна» (встреча 23 октября) */}
 
-                        {/* без верхней линии: последняя строка каталога уже
+                          {/* без верхней линии: последняя строка каталога уже
                             закрыта своей border-b, две подряд читались как
                             пустой блок */}
-                        <div className="mt-8 flex flex-col gap-y-4">
-                          {СЛУЖЕБНЫЕ.map((с) => (
-                            <LocalizedClientLink
-                              key={с.адрес}
-                              href={с.адрес}
-                              onClick={закрыть}
-                              className="text-base text-muted"
-                            >
-                              {с.имя}
-                            </LocalizedClientLink>
-                          ))}
-                          {юридические &&
-                            ЮРИДИЧЕСКИЕ.map((с) => (
+                          <div className="mt-8 flex flex-col gap-y-4">
+                            {СЛУЖЕБНЫЕ.map((с) => (
                               <LocalizedClientLink
                                 key={с.адрес}
                                 href={с.адрес}
@@ -201,53 +193,67 @@ const SideMenu = ({
                                 {с.имя}
                               </LocalizedClientLink>
                             ))}
-                        </div>
+                            {юридические &&
+                              ЮРИДИЧЕСКИЕ.map((с) => (
+                                <LocalizedClientLink
+                                  key={с.адрес}
+                                  href={с.адрес}
+                                  onClick={закрыть}
+                                  className="text-base text-muted"
+                                >
+                                  {с.имя}
+                                </LocalizedClientLink>
+                              ))}
+                          </div>
 
-                        <div className="mt-8 flex flex-col gap-y-5 text-ink">
-                          {!!locales?.length && (
+                          <div className="mt-8 flex flex-col gap-y-5 text-ink">
+                            {!!locales?.length && (
+                              <div
+                                className="flex justify-between"
+                                onMouseEnter={languageToggleState.open}
+                                onMouseLeave={languageToggleState.close}
+                              >
+                                <LanguageSelect
+                                  toggleState={languageToggleState}
+                                  locales={locales}
+                                  currentLocale={currentLocale}
+                                />
+                                <ArrowRightMini
+                                  className={clx(
+                                    "transition-transform duration-150",
+                                    languageToggleState.state
+                                      ? "-rotate-90"
+                                      : ""
+                                  )}
+                                />
+                              </div>
+                            )}
                             <div
                               className="flex justify-between"
-                              onMouseEnter={languageToggleState.open}
-                              onMouseLeave={languageToggleState.close}
+                              onMouseEnter={countryToggleState.open}
+                              onMouseLeave={countryToggleState.close}
                             >
-                              <LanguageSelect
-                                toggleState={languageToggleState}
-                                locales={locales}
-                                currentLocale={currentLocale}
-                              />
+                              {regions && (
+                                <CountrySelect
+                                  toggleState={countryToggleState}
+                                  regions={regions}
+                                />
+                              )}
                               <ArrowRightMini
                                 className={clx(
                                   "transition-transform duration-150",
-                                  languageToggleState.state ? "-rotate-90" : "",
+                                  countryToggleState.state ? "-rotate-90" : ""
                                 )}
                               />
                             </div>
-                          )}
-                          <div
-                            className="flex justify-between"
-                            onMouseEnter={countryToggleState.open}
-                            onMouseLeave={countryToggleState.close}
-                          >
-                            {regions && (
-                              <CountrySelect
-                                toggleState={countryToggleState}
-                                regions={regions}
-                              />
-                            )}
-                            <ArrowRightMini
-                              className={clx(
-                                "transition-transform duration-150",
-                                countryToggleState.state ? "-rotate-90" : "",
-                              )}
-                            />
+                            <Text className="txt-compact-small text-muted">
+                              © {new Date().getFullYear()} Volento. Все права
+                              защищены.
+                            </Text>
                           </div>
-                          <Text className="txt-compact-small text-muted">
-                            © {new Date().getFullYear()} Volento. Все права
-                            защищены.
-                          </Text>
-                        </div>
-                      </>
-                    </div>
+                        </>
+                      </div>
+                    </ЛовушкаФокуса>
                   </PopoverPanel>
                 </Transition>
               </>

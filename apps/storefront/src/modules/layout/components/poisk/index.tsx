@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 
 import type { Находки } from "@lib/data/poisk"
 import { искатьТовары } from "@lib/data/poisk"
+import { useЛовушкаФокуса } from "@lib/hooks/use-lovushka-fokusa"
 import { SearchIcon } from "@modules/common/icons/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ProductPreview from "@modules/products/components/product-preview"
@@ -39,6 +40,9 @@ export default function Поиск({
   const [ищем, начатьПоиск] = useTransition()
   const поле = useRef<HTMLInputElement>(null)
   const кнопка = useRef<HTMLButtonElement>(null)
+  const панель = useRef<HTMLDivElement>(null)
+  // Tab ходит по кругу внутри шторки, а не по странице под ней
+  useЛовушкаФокуса(панель, открыт)
   const router = useRouter()
 
   // Ввод забираем сразу: человек нажал лупу, чтобы печатать, а не чтобы
@@ -126,7 +130,7 @@ export default function Поиск({
             aria-hidden
           />
 
-          <div className="absolute inset-x-0 top-0 max-h-[88vh] overflow-y-auto bg-paper">
+          <div ref={панель} className="absolute inset-x-0 top-0 max-h-[88vh] overflow-y-auto bg-paper">
             <form onSubmit={отправить} className="content-container">
               <div className="flex items-center gap-x-4 py-5">
                 <SearchIcon />
