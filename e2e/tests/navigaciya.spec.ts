@@ -125,3 +125,17 @@ test.describe("разметка товара для поисковиков", () 
     }
   })
 })
+
+test("ярлык на главном экране телефона подписан «Volento» и со значком", async ({ request }) => {
+  // ссылка на описание стоит в каждой странице
+  expect(await (await request.get("/ru")).text()).toContain('rel="manifest"')
+  const ответ = await request.get("/manifest.webmanifest")
+  expect(ответ.status()).toBe(200)
+  const м = await ответ.json()
+  expect(м.short_name).toBe("Volento")
+  expect(м.start_url).toBe("/ru")
+  expect(м.icons.length).toBeGreaterThan(0)
+  for (const з of м.icons) {
+    expect((await request.get(з.src)).status(), з.src).toBe(200)
+  }
+})
