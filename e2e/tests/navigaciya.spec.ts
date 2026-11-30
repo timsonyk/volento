@@ -47,12 +47,12 @@ test.describe("навигация", () => {
   })
 
   test("несуществующий файл: 404, а не главная страница", async ({ request }) => {
-    for (const адрес of ["/apple-touch-icon.png", "/takogo-fayla-net.png", "/manifest.webmanifest"]) {
+    for (const адрес of ["/apple-touch-icon.png", "/takogo-fayla-net.png", "/takogo-net.webmanifest"]) {
       const ответ = await request.get(адрес)
       expect(ответ.status(), адрес).toBe(404)
     }
     // настоящие файлы сайта при этом отдаются
-    for (const адрес of ["/icon.png", "/volento-logo.png", "/favicon.ico", "/robots.txt"]) {
+    for (const адрес of ["/icon.png", "/volento-logo.png", "/favicon.ico", "/robots.txt", "/manifest.webmanifest"]) {
       const ответ = await request.get(адрес)
       expect(ответ.status(), адрес).toBe(200)
     }
