@@ -1,6 +1,10 @@
 "use client"
 
 import { addToCart } from "@lib/data/cart"
+import {
+  ВариантБыстройКорзины,
+  вариантыДляБыстройКорзины,
+} from "@lib/data/products"
 import { сообщитьОКорзине } from "@lib/util/sobytie-korziny"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -11,24 +15,14 @@ import { useEffect, useMemo, useRef, useState } from "react"
  * Быстрое добавление в корзину прямо из карточки каталога.
  *
  * Лежит поверх фото рядом с <Сердечко> вне ссылки карточки, чтобы нажатия
- * не открывали страницу товара. Контейнер повторяет aspect-[2/3] фото,
- * поэтому панель выбора размера и роста всегда привязана к нижней кромке
- * снимка и не перекрывает название с ценой.
+ * не открывали страницу товара. В списке каталога варианты сжаты функцией
+ * дляКарточки (без настоящих variant.id и без ростов), поэтому при нажатии
+ * на кнопку подгружаем свежие варианты только для выбранной карточки.
  */
-
-const РАЗМЕР = "размер"
-const РОСТ = "рост"
 
 const числом = (з: string) => {
   const n = Number(String(з).replace(/\D/g, ""))
   return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER
-}
-
-type Вариант = {
-  id: string
-  размер: string | null
-  рост: string | null
-  вНаличии: boolean
 }
 
 type РазмерИнфо = {
@@ -38,46 +32,21 @@ type РазмерИнфо = {
   единственныйId: string | null
 }
 
-function разобратьВарианты(product: HttpTypes.StoreProduct): {
+function сгруппироватьВарианты(варианты: ВариантБыстройКорзины[]): {
   размеры: РазмерИнфо[]
   единственныйБезРазмера: string | null
-  естьВНаличии: boolean
 } {
-  const raw = product.variants ?? []
-  if (!raw.length) {
-    return { размеры: [], единственныйБезРазмера: null, естьВНаличии: false }
+  if (!варианты.length) {
+    return { размеры: [], единственныйБезРазмера: null }
   }
 
-  const варианты: Вариант[] = raw.map((в) => {
-    let размер: string | null = null
-    let рост: string | null = null
-    for (const о of в.options ?? []) {
-      const имя = (о.option?.title ?? "").trim().toLowerCase()
-      const знач = о.value?.trim() || null
-      if (имя === РАЗМЕР) размер = знач
-      if (имя === РОСТ) рост = знач
-    }
-    const вНаличии =
-      в.manage_inventory === false ||
-      в.allow_backorder === true ||
-      typeof в.inventory_quantity !== "number" ||
-      в.inventory_quantity > 0
-    return { id: в.id, размер, рост, вНаличии }
-  })
-
-  const естьВНаличии = варианты.some((в) => в.вНаличии)
   const сРазмером = варианты.filter((в) => в.размер)
-
   if (!сРазмером.length) {
     const первый = варианты.find((в) => в.вНаличии)
-    return {
-      размеры: [],
-      единственныйБезРазмера: первый?.id ?? null,
-      естьВНаличии,
-    }
+    return { размеры: [], единственныйБезРазмера: первый?.id ?? null }
   }
 
-  const карта = new Map<string, Вариант[]>()
+  const карта = new Map<string, ВариантБыстройКорзины[]>()
   for (const в of сРазмером) {
     const список = карта.get(в.размер!) ?? []
     список.push(в)
@@ -112,8 +81,6 @@ function разобратьВарианты(product: HttpTypes.StoreProduct): {
       )
       const доступныеРоста = роста.filter((р) => р.есть)
 
-      // Если роста нет или для этого размера доступен ровно один рост —
-      // кладём в корзину сразу по клику на размер.
       let единственныйId: string | null = null
       if (!естьРост && доступные.length > 0) {
         единственныйId = доступные[0].id
@@ -130,7 +97,7 @@ function разобратьВарианты(product: HttpTypes.StoreProduct): {
     })
     .sort((a, b) => числом(a.значение) - числом(b.значение))
 
-  return { размеры, единственныйБезРазмера: null, естьВНаличии }
+  return { размеры, единственныйБезРазмера: null }
 }
 
 export default function БыстроВКорзину({
@@ -143,6 +110,8 @@ export default function БыстроВКорзину({
   const countryCode = (params?.countryCode as string) || "ru"
 
   const [открыто, setОткрыто] = useState(false)
+  const [загрузка, setЗагрузка] = useState(false)
+  const [варианты, setВарианты] = useState<ВариантБыстройКорзины[] | null>(null)
   const [выбранныйРазмер, setВыбранныйРазмер] = useState<string | null>(null)
   const [добавляем, setДобавляем] = useState(false)
   const [добавлено, setДобавлено] = useState<string | null>(null)
@@ -151,9 +120,22 @@ export default function БыстроВКорзину({
   const панельRef = useRef<HTMLDivElement>(null)
   const кнопкаRef = useRef<HTMLButtonElement>(null)
 
-  const { размеры, единственныйБезРазмера, естьВНаличии } = useMemo(
-    () => разобратьВарианты(product),
-    [product]
+  // В сжатой карточке каталога видно, есть ли хоть один размер в наличии
+  const естьВНаличии = useMemo(() => {
+    const raw = product.variants ?? []
+    if (!raw.length || !product.handle) return false
+    return raw.some(
+      (в) =>
+        в.manage_inventory === false ||
+        в.allow_backorder === true ||
+        typeof в.inventory_quantity !== "number" ||
+        в.inventory_quantity > 0
+    )
+  }, [product.variants, product.handle])
+
+  const { размеры, единственныйБезРазмера } = useMemo(
+    () => сгруппироватьВарианты(варианты ?? []),
+    [варианты]
   )
 
   useEffect(() => {
@@ -222,16 +204,34 @@ export default function БыстроВКорзину({
     }
   }
 
-  const открытьИлиПоложить = () => {
-    if (единственныйБезРазмера) {
-      setОткрыто(true)
-      void положить(единственныйБезРазмера, "")
-      return
-    }
+  const открытьПанель = async () => {
     setДобавлено(null)
     setОшибка(null)
     setВыбранныйРазмер(null)
     setОткрыто(true)
+
+    if (варианты !== null) {
+      if (единственныйБезРазмера) {
+        void положить(единственныйБезРазмера, "")
+      }
+      return
+    }
+
+    setЗагрузка(true)
+    try {
+      const загруженные = await вариантыДляБыстройКорзины(product.handle ?? "")
+      setВарианты(загруженные)
+      const разбор = сгруппироватьВарианты(загруженные)
+      if (разбор.единственныйБезРазмера) {
+        void положить(разбор.единственныйБезРазмера, "")
+      } else if (!разбор.размеры.some((р) => р.есть)) {
+        setОшибка("Сейчас нет в наличии")
+      }
+    } catch {
+      setОшибка("Не получилось загрузить размеры")
+    } finally {
+      setЗагрузка(false)
+    }
   }
 
   const текущийРазмер = выбранныйРазмер
@@ -248,7 +248,7 @@ export default function БыстроВКорзину({
         <button
           ref={кнопкаRef}
           type="button"
-          onClick={открытьИлиПоложить}
+          onClick={() => void открытьПанель()}
           aria-label="Быстро добавить в корзину"
           data-testid="bystro-v-korzinu-btn"
           className="pointer-events-auto absolute right-2 bottom-2 flex h-9 w-9 items-center justify-center border border-rule bg-paper/95 text-ink transition-opacity duration-200 hover:border-ink hover:bg-ink hover:text-paper xsmall:inset-x-2 xsmall:right-2 xsmall:bottom-2 xsmall:w-auto xsmall:gap-x-1.5 xsmall:px-3 xsmall:opacity-0 xsmall:group-hover/card:opacity-100 xsmall:focus-visible:opacity-100"
@@ -318,7 +318,9 @@ export default function БыстроВКорзину({
                     </button>
                   )}
                   <span>
-                    {добавляем
+                    {загрузка
+                      ? "Загружаем размеры..."
+                      : добавляем
                       ? "Добавляем..."
                       : текущийРазмер
                       ? `Размер ${текущийРазмер.значение}, рост`
@@ -351,7 +353,7 @@ export default function БыстроВКорзину({
                 </button>
               </div>
 
-              {!текущийРазмер ? (
+              {!загрузка && !текущийРазмер && размеры.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {размеры.map((р) => (
                     <button
@@ -361,7 +363,9 @@ export default function БыстроВКорзину({
                       onClick={() => {
                         if (р.единственныйId) {
                           const единственныйРост =
-                            р.роста.length === 1 ? ` / ${р.роста[0].значение}` : ""
+                            р.роста.length === 1
+                              ? ` / ${р.роста[0].значение}`
+                              : ""
                           void положить(
                             р.единственныйId,
                             `${р.значение}${единственныйРост}`
@@ -382,7 +386,9 @@ export default function БыстроВКорзину({
                     </button>
                   ))}
                 </div>
-              ) : (
+              )}
+
+              {!загрузка && текущийРазмер && (
                 <div className="flex flex-wrap gap-1">
                   {текущийРазмер.роста.map((рост) => (
                     <button

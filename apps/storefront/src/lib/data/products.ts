@@ -560,3 +560,63 @@ export const вещиПоАдресам = async (
     )
     .map(дляКарточки)
 }
+
+export type ВариантБыстройКорзины = {
+  id: string
+  размер: string | null
+  рост: string | null
+  вНаличии: boolean
+}
+
+/**
+ * Настоящие варианты одного товара (id, размер, рост, свежий остаток) —
+ * запрашиваем лениво только при нажатии «+ В корзину» на карточке каталога,
+ * чтобы не раздувать HTML всего списка.
+ */
+export const вариантыДляБыстройКорзины = async (
+  handle: string
+): Promise<ВариантБыстройКорзины[]> => {
+  if (!handle) {
+    return []
+  }
+
+  const headers = {
+    ...(await getAuthHeaders()),
+  }
+
+  const { products } = await sdk.client.fetch<{
+    products: HttpTypes.StoreProduct[]
+  }>(`/store/products`, {
+    method: "GET",
+    query: {
+      handle,
+      limit: 1,
+      fields:
+        "id,variants.id,variants.manage_inventory,variants.allow_backorder,+variants.inventory_quantity,variants.options.value,variants.options.option.title",
+    },
+    headers,
+    cache: "no-store",
+  })
+
+  const товар = products[0]
+  if (!товар?.variants?.length) {
+    return []
+  }
+
+  return товар.variants.map((в) => {
+    let размер: string | null = null
+    let рост: string | null = null
+    for (const о of в.options ?? []) {
+      const имя = (о.option?.title ?? "").trim().toLowerCase()
+      const знач = о.value?.trim() || null
+      if (имя === "размер") размер = знач
+      if (имя === "рост") рост = знач
+    }
+    const вНаличии =
+      в.manage_inventory === false ||
+      в.allow_backorder === true ||
+      typeof в.inventory_quantity !== "number" ||
+      в.inventory_quantity > 0
+    return { id: в.id, размер, рост, вНаличии }
+  })
+}
