@@ -4,6 +4,7 @@ import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { ModelColor } from "types/global"
 import Сердечко from "@modules/products/components/v-izbrannoe/serdechko"
+import БыстроВКорзину from "./bystro-v-korzinu"
 import PreviewGallery from "./gallery"
 import PreviewPrice from "./price"
 import PreviewSizes, { размерыТовара } from "./sizes"
@@ -71,7 +72,7 @@ export default function ProductPreview({
   const остальные = swatches.length - видимые.length
 
   return (
-    <div className="relative h-full">
+    <div className="group/card relative h-full">
     <Сердечко
       вещь={{
         handle: product.handle ?? "",
@@ -79,6 +80,7 @@ export default function ProductPreview({
         thumbnail: product.thumbnail,
       }}
     />
+    <БыстроВКорзину product={product} />
     <LocalizedClientLink
       href={`/products/${product.handle}`}
       className="group block h-full"
