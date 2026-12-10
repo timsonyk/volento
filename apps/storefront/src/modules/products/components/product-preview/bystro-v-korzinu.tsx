@@ -84,7 +84,7 @@ function разобратьВарианты(product: HttpTypes.StoreProduct): {
     карта.set(в.размер!, список)
   }
 
-  const размеры: РазмерИнфо[] = [...карта.entries()]
+  const размеры: РазмерИнфо[] = Array.from(карта.entries())
     .map(([значение, список]) => {
       const доступные = список.filter((в) => в.вНаличии)
       const естьРост = список.some((в) => Boolean(в.рост))
@@ -107,7 +107,7 @@ function разобратьВарианты(product: HttpTypes.StoreProduct): {
         }
       }
 
-      const роста = [...ростаMap.values()].sort(
+      const роста = Array.from(ростаMap.values()).sort(
         (a, b) => числом(a.значение) - числом(b.значение)
       )
       const доступныеРоста = роста.filter((р) => р.есть)
