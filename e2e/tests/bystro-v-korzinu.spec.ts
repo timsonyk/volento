@@ -6,16 +6,15 @@ test.describe("быстрое добавление в корзину из кат
   }) => {
     await page.goto("/ru/categories/bryuki")
 
-    const карточка = page
-      .locator("div.relative:has([data-testid='bystro-v-korzinu-btn'])")
-      .first()
+    const блок = page.locator('[data-testid="bystro-v-korzinu"]').first()
+    const карточка = блок.locator("..")
     await expect(карточка).toBeVisible()
     await карточка.hover()
 
-    const кнопка = карточка.locator('[data-testid="bystro-v-korzinu-btn"]')
+    const кнопка = блок.locator('[data-testid="bystro-v-korzinu-btn"]')
     await кнопка.click()
 
-    const панель = карточка.locator('[data-testid="bystro-v-korzinu-panel"]')
+    const панель = блок.locator('[data-testid="bystro-v-korzinu-panel"]')
     await expect(панель).toBeVisible()
     await expect(page).toHaveURL(/\/ru\/categories\/bryuki/)
 
@@ -46,13 +45,11 @@ test.describe("быстрое добавление в корзину из кат
   test("панель выбора размера закрывается по Escape", async ({ page }) => {
     await page.goto("/ru/categories/bryuki")
 
-    const карточка = page
-      .locator("div.relative:has([data-testid='bystro-v-korzinu-btn'])")
-      .first()
-    await карточка.hover()
-    await карточка.locator('[data-testid="bystro-v-korzinu-btn"]').click()
+    const блок = page.locator('[data-testid="bystro-v-korzinu"]').first()
+    await блок.locator("..").hover()
+    await блок.locator('[data-testid="bystro-v-korzinu-btn"]').click()
 
-    const панель = карточка.locator('[data-testid="bystro-v-korzinu-panel"]')
+    const панель = блок.locator('[data-testid="bystro-v-korzinu-panel"]')
     await expect(панель).toBeVisible()
 
     await page.keyboard.press("Escape")

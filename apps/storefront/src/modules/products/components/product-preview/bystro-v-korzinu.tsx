@@ -242,6 +242,7 @@ export default function БыстроВКорзину({
     <div
       className="pointer-events-none absolute inset-x-0 top-0 z-10 aspect-[2/3]"
       ref={панельRef}
+      data-testid="bystro-v-korzinu"
     >
       {!открыто ? (
         <button
