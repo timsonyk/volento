@@ -23,6 +23,13 @@ test.describe("независимый скролл колонок в карто�
       await кнопкиВкладок.first().click()
     }
 
+    // Возвращаем обе колонки и окно в начало после кликов по вкладкам
+    await page.evaluate(() => {
+      document.querySelector('[data-testid="product-gallery-scroll"]')!.scrollTop = 0
+      document.querySelector('[data-testid="product-info-scroll"]')!.scrollTop = 0
+      window.scrollTo(0, 0)
+    })
+
     const фотоBox = (await фото.boundingBox())!
     const инфоBox = (await инфо.boundingBox())!
 
