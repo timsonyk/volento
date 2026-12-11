@@ -28,10 +28,11 @@ type ProductTemplateProps = {
  * цена, описание, цвет, размеры, кнопка. Фотографии во всю ширину, поэтому
  * поля даёт не общий контейнер, а сами блоки.
  *
- * На компьютере два столбца: слева фотографии, справа сведения — они
- * прилипают к верху, чтобы кнопка «в корзину» оставалась на виду, пока
- * листаешь снимки. Раньше столбца было три (сведения слева, фото в
- * середине, кнопки справа) — читать приходилось зигзагом.
+ * На компьютере два столбца с независимой прокруткой: слева фотографии,
+ * справа сведения. Когда курсор над фотографиями — листаются только они,
+ * правая часть стоит на месте; когда курсор справа — листаются сведения
+ * (размеры, описание, уход), а фото остаётся на месте. Когда столбец
+ * докручен до конца, прокрутка естественно уходит вниз к похожим товарам.
  *
  * Ширина фотографий следует из высоты окна: снимок целиком помещается в
  * экран (image-gallery). Раньше было 38 % ширины, и на широком мониторе
@@ -82,13 +83,21 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
           />
         </div>
 
-        <div className="small:flex small:items-start small:gap-x-[7%] small:px-[50px] small:pb-16">
-          <div className="small:shrink-0">
+        <div className="small:flex small:items-start small:pb-16">
+          <div
+            className="no-scrollbar small:h-[calc(100vh-12rem)] small:min-h-[420px] small:shrink-0 small:overflow-y-auto small:pl-[50px]"
+            data-testid="product-gallery-scroll"
+          >
             <ImageGallery images={images} />
           </div>
 
-          <div className="flex flex-col gap-y-6 px-4 pb-12 pt-8 small:sticky small:top-32 small:max-w-[560px] small:flex-1 small:px-0 small:pt-0">
-            {сведения}
+          <div
+            className="no-scrollbar px-4 pb-12 pt-8 small:h-[calc(100vh-12rem)] small:min-h-[420px] small:flex-1 small:overflow-y-auto small:pb-6 small:pl-[7%] small:pr-[50px] small:pt-0"
+            data-testid="product-info-scroll"
+          >
+            <div className="flex flex-col gap-y-6 small:max-w-[560px]">
+              {сведения}
+            </div>
           </div>
         </div>
       </div>
