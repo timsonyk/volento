@@ -6,6 +6,7 @@ import { Button } from "@modules/common/components/ui"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ТаблицаРазмеров from "@modules/products/components/tablica-razmerov"
+import ПодборРазмера from "@modules/products/components/podbor-razmera"
 import { isEqual } from "lodash"
 import { useParams, usePathname, useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
@@ -317,6 +318,43 @@ export default function ProductActions({
     }
   }
 
+  const применитьПодбор = (размер: string, рост: string | null) => {
+    setПодставлен(null)
+    if (наличие.размерId) {
+      запомнитьРазмер(наличие.размерId, размер)
+    }
+    if (наличие.ростId && рост) {
+      запомнитьРазмер(наличие.ростId, рост)
+    }
+    setOptions((prev) => ({
+      ...prev,
+      ...(наличие.размерId ? { [наличие.размерId]: размер } : {}),
+      ...(наличие.ростId && рост ? { [наличие.ростId]: рост } : {}),
+    }))
+  }
+
+  const мужскоеИзделие = useMemo(() => {
+    const пол = String(product.metadata?.gender ?? "").toLowerCase()
+    if (пол.includes("муж")) return true
+    return (product.categories ?? []).some((c) =>
+      (c.handle ?? "").startsWith("muzhsk")
+    )
+  }, [product.metadata, product.categories])
+
+  const всеРазмерыТовара = useMemo(() => {
+    const опция = (product.options ?? []).find(
+      (о) => (о.title ?? "").trim().toLowerCase() === "размер"
+    )
+    return (опция?.values ?? []).map((v) => v.value)
+  }, [product.options])
+
+  const всеРостаТовара = useMemo(() => {
+    const опция = (product.options ?? []).find(
+      (о) => (о.title ?? "").trim().toLowerCase() === "рост"
+    )
+    return (опция?.values ?? []).map((v) => v.value)
+  }, [product.options])
+
   const handleAddToCart = async () => {
     await положить()
   }
@@ -351,7 +389,17 @@ export default function ProductActions({
                       disabled={!!disabled || isAdding}
                       рядом={
                         (option.title ?? "").trim().toLowerCase() === "размер" ? (
-                          <ТаблицаРазмеров таблицы={таблицы ?? []} />
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                            <ПодборРазмера
+                              мужское={мужскоеИзделие}
+                              всеРазмерыТовара={всеРазмерыТовара}
+                              размерыВНаличии={наличие.размеры}
+                              всеРостаТовара={всеРостаТовара}
+                              ростаУРазмера={наличие.ростаУРазмера}
+                              выбрать={применитьПодбор}
+                            />
+                            <ТаблицаРазмеров таблицы={таблицы ?? []} />
+                          </div>
                         ) : undefined
                       }
                     />
