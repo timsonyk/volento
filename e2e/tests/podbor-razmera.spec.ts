@@ -38,6 +38,11 @@ test.describe("калькулятор подбора размера", () => {
   }) => {
     await page.goto(ЖЕНСКИЕ_БРЮКИ)
 
+    const куки = page.locator('[data-testid="cookie-notice"] button').first()
+    if (await куки.isVisible().catch(() => false)) {
+      await куки.click()
+    }
+
     await page.locator('[data-testid="podbor-razmera-btn"]').click()
     const окно = page.locator('[data-testid="podbor-razmera-modal"]')
     await expect(окно).toBeVisible()
