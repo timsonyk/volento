@@ -15,10 +15,10 @@ test.describe("калькулятор подбора размера", () => {
     const окно = page.locator('[data-testid="podbor-razmera-modal"]')
     await expect(окно).toBeVisible()
 
-    // Вводим мерки под 46 / 170 (рост 170, ОТ 76, ОБ 104)
+    // Вводим мерки под центр 46 / 170 (рост 170, ОТ 78, ОБ 106)
     await окно.locator('[data-testid="podbor-rost-input"]').fill("170")
-    await окно.locator('[data-testid="podbor-taliya-input"]').fill("76")
-    await окно.locator('[data-testid="podbor-bedra-input"]').fill("104")
+    await окно.locator('[data-testid="podbor-taliya-input"]').fill("78")
+    await окно.locator('[data-testid="podbor-bedra-input"]').fill("106")
 
     const итог = окно.locator('[data-testid="podbor-rezultat-znachenie"]')
     await expect(итог).toContainText("46")
